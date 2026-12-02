@@ -87,7 +87,7 @@
   .github { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
   .github input { flex:1; min-width:220px; border:1px solid var(--line); background:white; border-radius:10px; font-size:15px; padding:8px 10px; color:var(--ink); outline:none; }
   .github button { border:1px solid var(--line); background:white; color:var(--ink); border-radius:999px; padding:8px 12px; font-size:14px; }
-  #ghStatus { flex-basis:100%; }
+  #ghStatus { flex-basis:100%; min-height:1.2em; font-size:15px; font-weight:700; color:#1f4e79; }
   @media (min-width:720px) { .forms { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
@@ -381,8 +381,9 @@ async function loadNotesFromGitHub(manual) {
     if (!r.ok) throw new Error("Could not load (" + r.status + ")");
     const file = await r.json();
     applyStudyData(JSON.parse(fromBase64(file.content || "")));
+    ghStatus.textContent = "Loaded " + WORDS.length + " words.";
   } catch (err) {
-    if (manual) ghStatus.textContent = err.message || "Could not load from GitHub.";
+    ghStatus.textContent = err.message || "Could not load from GitHub.";
   }
 }
 const GH = { owner: "ab2163", repo: "lang-app", branch: "main", path: "notes.json" };
