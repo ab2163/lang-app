@@ -138,6 +138,8 @@ const count = document.getElementById("count");
 const q = document.getElementById("q");
 let lang = "es", verbMode = 0, hide = false, rangeMode = 0;
 const labels = {es:"Spanish", pt:"Portuguese", de:"German", hi:"Hindi"};
+const STUDY = "words-study-v1";
+const HAS_TOKEN = !!localStorage.getItem("words-github-token-v1");
 WORDS.forEach((w, i) => { w.n = i + 1; w.notes = w.notes || {}; w.diff = w.diff || {}; });
 if (!HAS_TOKEN) WORDS.forEach(w => { w.notes = {}; w.diff = {}; });
 else {
@@ -154,8 +156,6 @@ const STORE = "words-hidden-v1";
 const NOTES = "words-notes-v1";
 const NOTES_SHOW = "words-notes-show-v1";
 const DIFF = "words-diff-v1";
-const STUDY = "words-study-v1";
-const HAS_TOKEN = !!localStorage.getItem("words-github-token-v1");
 let diff = HAS_TOKEN ? JSON.parse(localStorage.getItem(DIFF) || "{}") : {};
 let diffMode = 0;
 function saveStudy() { localStorage.setItem(STUDY, JSON.stringify(WORDS.map(w => { const c = Object.assign({}, w); delete c.n; return c; }))); }
