@@ -60,6 +60,7 @@
   .hidden-answer .word, .hidden-answer .forms, .hidden-answer .note-box { filter:blur(7px); user-select:none; pointer-events:none; }
   article.revealed .word, article.revealed .forms, article.revealed .note-box { filter:none; pointer-events:auto; }
   .hint { color:var(--muted); font-size:12px; margin-top:8px; }
+  article.flash { outline:2px solid #2e7d4f; outline-offset:2px; }
   .num { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:22px; margin-right:8px; padding:0 7px; border-radius:999px; background:#243246; color:white; font-size:12px; font-weight:700; letter-spacing:0; vertical-align:3px; }
   .range { display:none; align-items:center; gap:8px; margin-top:10px; }
   .range.on { display:flex; }
@@ -113,6 +114,7 @@
     <button class="toggle" id="rangeBtn">Range</button>
     <button class="toggle" id="notesBtn">Notes</button>
     <button class="toggle icon" id="diffBtn" title="All difficulties" aria-label="All difficulties">A</button>
+    <button class="toggle icon" id="randomBtn" title="Random card from the current filters" aria-label="Random"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></button>
     <button class="toggle icon" id="headerBtn" title="Hide header" aria-label="Hide header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
   <div class="tools">
@@ -229,10 +231,10 @@ function bounds() {
   if (a > b) [a, b] = [b, a];
   return [a, b];
 }
-function render() {
+function filtered() {
   const query = q.value.trim().toLowerCase();
   const [a, b] = bounds();
-  const shown = WORDS.filter(w => {
+  return WORDS.filter(w => {
     if (rangeMode && (w.n < a || w.n > b)) return false;
     if (verbMode === 1 && !w.verb) return false;
     if (verbMode === 2 && w.verb) return false;
@@ -245,6 +247,10 @@ function render() {
     const noteBits = w.notes ? Object.values(w.notes).join(" ") : "";
     return [w.en,w.es,w.pt,w.de,w.hi,w.es_do,w.es_you,w.pt_do,w.pt_you,w.de_do,w.de_you,w.hi_do,w.hi_you,noteBits].join(" ").toLowerCase().includes(query);
   });
+}
+function render() {
+  const [a, b] = bounds();
+  const shown = filtered();
   const rangeLabel = rangeMode ? ` · ${a}–${b}` : "";
   const hiddenHere = shown.filter(w => hidden.has(w.n)).length;
   const hiddenLabel = hiddenHere ? ` · ${hiddenHere} hidden` : "";
@@ -379,6 +385,18 @@ list.addEventListener("click", e => {
   render();
 });
 q.addEventListener("input", render);
+document.getElementById("randomBtn").addEventListener("click", () => {
+  const pool = filtered();
+  if (!pool.length) return;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const card = document.querySelector('article[data-n="' + pick.n + '"]');
+  if (!card) return;
+  const header = document.querySelector("header");
+  const top = card.getBoundingClientRect().top + window.scrollY - (header.offsetHeight + 12);
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  card.classList.add("flash");
+  setTimeout(() => card.classList.remove("flash"), 900);
+});
 applyNotesVisibility();
 function applyStudyData(data) {
   if (Array.isArray(data) && data.length && data[0] && data[0].en) {
