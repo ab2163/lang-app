@@ -293,6 +293,9 @@ function wrapSelection(area, mark) {
   area.dispatchEvent(new Event("input", { bubbles: true }));
   area.focus();
 }
+list.addEventListener("mousedown", e => {
+  if (e.target.closest(".fmt")) e.preventDefault();
+});
 list.addEventListener("click", e => {
   const fmt = e.target.closest(".fmt");
   if (!fmt) return;
