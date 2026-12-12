@@ -137,6 +137,7 @@ const list = document.getElementById("list");
 const count = document.getElementById("count");
 const q = document.getElementById("q");
 let lang = "es", verbMode = 0, hide = false, rangeMode = 0;
+const revealed = new Set();
 const labels = {es:"Spanish", pt:"Portuguese", de:"German", hi:"Hindi"};
 const STUDY = "words-study-v1";
 const HAS_TOKEN = !!localStorage.getItem("words-github-token-v1");
@@ -241,7 +242,7 @@ function render() {
   const codes = lang === "all" ? ["es","pt","de","hi"] : [lang];
   list.innerHTML = shown.map(w => {
     const collapsed = hidden.has(w.n);
-    const answerClass = hide && !collapsed ? "hidden-answer" : "revealed";
+    const answerClass = hide && !collapsed && !revealed.has(w.n) ? "hidden-answer" : "revealed";
     return `<article class="${answerClass}${collapsed ? " compressed" : ""}" data-n="${w.n}"><div class="en"><span class="num">${w.n}</span>${w.en}${w.verb ? '<span class="tag">verb</span>' : ""}</div>${codes.map(c => block(w, c)).join("")}${collapsed ? "" : `<button class="hide-word" data-n="${w.n}">Hide</button>`}${hide && !collapsed ? '<div class="hint">Tap to show</div>' : ""}</article>`;
   }).join("");
 }
@@ -341,8 +342,8 @@ list.addEventListener("click", e => {
     return;
   }
   if (!hide) return;
-  card.classList.toggle("revealed");
-  card.classList.toggle("hidden-answer");
+  if (revealed.has(n)) revealed.delete(n); else revealed.add(n);
+  render();
 });
 q.addEventListener("input", render);
 applyNotesVisibility();
