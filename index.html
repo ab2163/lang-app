@@ -48,6 +48,7 @@
   #diffBtn.d1 { background:#2e7d4f; color:white; border-color:#2e7d4f; }
   #diffBtn.d2 { background:#d97706; color:white; border-color:#d97706; }
   #diffBtn.d3 { background:#b42318; color:white; border-color:#b42318; }
+  #diffBtn.d4 { background:#1f4e79; color:white; border-color:#1f4e79; }
   .tools .icon { width:42px; height:42px; border-radius:12px; background:#fff; }
   .tools .icon svg { width:28px; height:28px; }
   .label.es { color:var(--es); } .label.pt { color:var(--pt); } .label.de { color:var(--de); } .label.hi { color:var(--hi); }
@@ -59,7 +60,6 @@
   .hidden-answer .word, .hidden-answer .forms, .hidden-answer .note-box { filter:blur(7px); user-select:none; pointer-events:none; }
   article.revealed .word, article.revealed .forms, article.revealed .note-box { filter:none; pointer-events:auto; }
   .hint { color:var(--muted); font-size:12px; margin-top:8px; }
-  article.flash { outline:2px solid #2e7d4f; outline-offset:2px; }
   .num { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:22px; margin-right:8px; padding:0 7px; border-radius:999px; background:#243246; color:white; font-size:12px; font-weight:700; letter-spacing:0; vertical-align:3px; }
   .range { display:none; align-items:center; gap:8px; margin-top:10px; }
   .range.on { display:flex; }
@@ -113,7 +113,6 @@
     <button class="toggle" id="rangeBtn">Range</button>
     <button class="toggle" id="notesBtn">Notes</button>
     <button class="toggle icon" id="diffBtn" title="All difficulties" aria-label="All difficulties">A</button>
-    <button class="toggle icon" id="randomBtn" title="Random card from the current filters" aria-label="Random"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg></button>
     <button class="toggle icon" id="headerBtn" title="Hide header" aria-label="Hide header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
   <div class="tools">
@@ -230,23 +229,22 @@ function bounds() {
   if (a > b) [a, b] = [b, a];
   return [a, b];
 }
-function filtered() {
+function render() {
   const query = q.value.trim().toLowerCase();
   const [a, b] = bounds();
-  return WORDS.filter(w => {
+  const shown = WORDS.filter(w => {
     if (rangeMode && (w.n < a || w.n > b)) return false;
     if (verbMode === 1 && !w.verb) return false;
     if (verbMode === 2 && w.verb) return false;
-    if (diffMode && effective(w) !== diffMode) return false;
+    if (diffMode === 4) {
+      const classified = lang === "all" ? ["es","pt","de","hi"].some(c => level(w.n, c)) : level(w.n, lang) > 0;
+      if (!classified) return false;
+    } else if (diffMode && effective(w) !== diffMode) return false;
     if (!query) return true;
     if (String(w.n) === query) return true;
     const noteBits = w.notes ? Object.values(w.notes).join(" ") : "";
     return [w.en,w.es,w.pt,w.de,w.hi,w.es_do,w.es_you,w.pt_do,w.pt_you,w.de_do,w.de_you,w.hi_do,w.hi_you,noteBits].join(" ").toLowerCase().includes(query);
   });
-}
-function render() {
-  const [a, b] = bounds();
-  const shown = filtered();
   const rangeLabel = rangeMode ? ` · ${a}–${b}` : "";
   const hiddenHere = shown.filter(w => hidden.has(w.n)).length;
   const hiddenLabel = hiddenHere ? ` · ${hiddenHere} hidden` : "";
@@ -340,11 +338,11 @@ document.getElementById("notesBtn").addEventListener("click", () => {
   localStorage.setItem(NOTES_SHOW, showNotes ? "1" : "0");
   applyNotesVisibility();
 });
-const diffLabels = ["A", "E", "M", "H"];
-const diffTitles = ["All difficulties", "Easy only", "Medium only", "Hard only"];
+const diffLabels = ["A", "E", "M", "H", "C"];
+const diffTitles = ["All difficulties", "Easy only", "Medium only", "Hard only", "Classified only"];
 document.getElementById("diffBtn").addEventListener("click", e => {
-  diffMode = (diffMode + 1) % 4;
-  e.currentTarget.classList.remove("d1", "d2", "d3");
+  diffMode = (diffMode + 1) % 5;
+  e.currentTarget.classList.remove("d1", "d2", "d3", "d4");
   if (diffMode) e.currentTarget.classList.add("d" + diffMode);
   e.currentTarget.textContent = diffLabels[diffMode];
   e.currentTarget.title = diffTitles[diffMode];
@@ -381,18 +379,6 @@ list.addEventListener("click", e => {
   render();
 });
 q.addEventListener("input", render);
-document.getElementById("randomBtn").addEventListener("click", () => {
-  const pool = filtered();
-  if (!pool.length) return;
-  const pick = pool[Math.floor(Math.random() * pool.length)];
-  const card = document.querySelector('article[data-n="' + pick.n + '"]');
-  if (!card) return;
-  const header = document.querySelector("header");
-  const top = card.getBoundingClientRect().top + window.scrollY - (header.offsetHeight + 12);
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-  card.classList.add("flash");
-  setTimeout(() => card.classList.remove("flash"), 900);
-});
 applyNotesVisibility();
 function applyStudyData(data) {
   if (Array.isArray(data) && data.length && data[0] && data[0].en) {
