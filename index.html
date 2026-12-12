@@ -74,11 +74,15 @@
   .note-tools { display:flex; gap:6px; margin-bottom:6px; }
   .note-tools button { width:28px; height:26px; border:1px solid var(--line); background:white; border-radius:8px; font-size:13px; color:var(--ink); }
   .note-tools button b { font-style:normal; } .note-tools button i { font-weight:700; }
-  .note { width:100%; border:1px dashed var(--line); background:#fbfcfe; border-radius:10px; font:inherit; font-size:14px; line-height:1.4; color:var(--ink); padding:8px 10px; resize:vertical; min-height:38px; }
-  .note:focus { outline:none; border-color:var(--de); background:white; }
+  .note-tools { display:none; }
+  .note-box.editing .note-tools { display:flex; }
+  .note { display:none; width:100%; border:1px solid var(--de); background:white; border-radius:10px; font:inherit; font-size:14px; line-height:1.4; color:var(--ink); padding:8px 10px; resize:vertical; min-height:38px; }
+  .note-box.editing .note { display:block; }
+  .note:focus { outline:none; }
   .note::placeholder { color:#9aa6b2; }
-  .note-view { margin-top:6px; font-size:14px; line-height:1.45; color:var(--ink); }
-  .note-view:empty { display:none; }
+  .note-view { margin-top:0; font-size:14px; line-height:1.45; color:var(--ink); border:1px dashed var(--line); border-radius:10px; background:#fbfcfe; padding:8px 10px; min-height:38px; cursor:text; }
+  .note-box.editing .note-view { display:none; }
+  .note-view:empty::before { content:"Add a note"; color:#9aa6b2; }
   .note-view b { font-weight:700; } .note-view i { font-style:italic; }
   body.notes-off .note-box { display:none; }
   .file-btn { display:none; }
@@ -137,7 +141,9 @@ const list = document.getElementById("list");
 const count = document.getElementById("count");
 const q = document.getElementById("q");
 let lang = "es", verbMode = 0, hide = false, rangeMode = 0;
-const revealed = new Set();
+const opened = new Set();
+const closed = new Set();
+function answerShown(n) { if (opened.has(n)) return true; if (closed.has(n)) return false; return !hide; }
 const labels = {es:"Spanish", pt:"Portuguese", de:"German", hi:"Hindi"};
 const STUDY = "words-study-v1";
 const HAS_TOKEN = !!localStorage.getItem("words-github-token-v1");
@@ -242,7 +248,7 @@ function render() {
   const codes = lang === "all" ? ["es","pt","de","hi"] : [lang];
   list.innerHTML = shown.map(w => {
     const collapsed = hidden.has(w.n);
-    const answerClass = hide && !collapsed && !revealed.has(w.n) ? "hidden-answer" : "revealed";
+    const answerClass = !collapsed && !answerShown(w.n) ? "hidden-answer" : "revealed";
     return `<article class="${answerClass}${collapsed ? " compressed" : ""}" data-n="${w.n}"><div class="en"><span class="num">${w.n}</span>${w.en}${w.verb ? '<span class="tag">verb</span>' : ""}</div>${codes.map(c => block(w, c)).join("")}${collapsed ? "" : `<button class="hide-word" data-n="${w.n}">Hide</button>`}${hide && !collapsed ? '<div class="hint">Tap to show</div>' : ""}</article>`;
   }).join("");
 }
@@ -293,7 +299,27 @@ list.addEventListener("click", e => {
   e.preventDefault();
   e.stopPropagation();
   const area = fmt.closest(".note-box").querySelector(".note");
+  area.focus();
   wrapSelection(area, fmt.dataset.wrap);
+});
+list.addEventListener("click", e => {
+  const view = e.target.closest(".note-view");
+  if (!view) return;
+  e.stopPropagation();
+  const box = view.closest(".note-box");
+  box.classList.add("editing");
+  const area = box.querySelector(".note");
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
+});
+list.addEventListener("focusout", e => {
+  if (!e.target.classList.contains("note")) return;
+  const box = e.target.closest(".note-box");
+  setTimeout(() => {
+    if (box.contains(document.activeElement)) return;
+    box.classList.remove("editing");
+    e.target.parentElement.querySelector(".note-view").innerHTML = renderNote(e.target.value);
+  }, 120);
 });
 list.addEventListener("input", e => {
   if (!e.target.classList.contains("note")) return;
@@ -341,8 +367,8 @@ list.addEventListener("click", e => {
     render();
     return;
   }
-  if (!hide) return;
-  if (revealed.has(n)) revealed.delete(n); else revealed.add(n);
+  if (answerShown(n)) { opened.delete(n); closed.add(n); }
+  else { closed.delete(n); opened.add(n); }
   render();
 });
 q.addEventListener("input", render);
