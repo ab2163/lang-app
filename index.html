@@ -393,7 +393,7 @@ document.getElementById("randomBtn").addEventListener("click", () => {
   if (!card) return;
   const header = document.querySelector("header");
   const top = card.getBoundingClientRect().top + window.scrollY - (header.offsetHeight + 12);
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  window.scrollTo(0, Math.max(0, top));
   card.classList.add("flash");
   setTimeout(() => card.classList.remove("flash"), 900);
 });
